@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>رهان الأسئلة | لوحة الهوست</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Lalezar&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+.bar{background:#0f0c24;border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding-block:12px}
+.code{font-family:Lalezar,sans-serif;font-size:34px;letter-spacing:4px;color:var(--gold);line-height:1}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+.side{position:sticky;top:12px}
+@media(max-width:980px){.side{position:static}}
+.qtext{font-size:clamp(20px,3vw,28px);font-weight:700;line-height:1.35}
+.qitem{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.qitem .n{font-family:Lalezar,sans-serif;font-size:22px;color:var(--mute);width:30px;flex:none}
+.qitem .ol{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qitem .ol span{background:#120f29;border-radius:8px;padding:2px 8px;font-size:14px}
+.qitem .ol span.c{background:#173d2b;color:var(--ok);font-weight:700}
+.qitem.used .t::after{content:" · عُرض";color:var(--mute);font-size:13px}
+.optin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.optin .lt{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#14112b;font-weight:800}
+.optin label{margin:0;display:flex;gap:6px;align-items:center;color:var(--ink);white-space:nowrap}
+.optin input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok)}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:620px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.pres{display:flex;gap:6px;flex-wrap:wrap}
+.qr{background:#fff;border-radius:12px;padding:6px;width:120px;height:120px}
+.stat{background:#120f29;border-radius:12px;padding:10px 14px;text-align:center}
+.stat b{display:block;font-family:Lalezar,sans-serif;font-size:28px;color:var(--gold);line-height:1.1}
+td .btn.sm{min-height:30px;padding:2px 10px}
+.bet0{color:#5f5a8f}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <div><div class="small mute">كود الغرفة</div><div class="code" id="code">------</div></div>
+  <div class="grow">
+    <div class="small mute">رابط المتسابقين (أرسله لهم)</div>
+    <div class="row"><code id="plink" style="direction:ltr;overflow-wrap:anywhere"></code>
+      <button class="btn sm gold" id="copyP">نسخ رابط المتسابقين</button>
+      <button class="btn sm" id="copyH" title="احتفظ به لنفسك فقط">نسخ رابط الهوست</button>
+      <button class="btn sm" id="qrBtn">QR</button>
+      <button class="btn sm" id="mute">🔊</button>
+    </div>
+  </div>
+  <span id="conn" class="chip off">جاري الاتصال</span>
+</div></header>
+
+<main class="wrap">
+  <nav class="tabs" style="margin-bottom:14px">
+    <button class="btn on" data-tab="game">التحكم في اللعبة</button>
+    <button class="btn" data-tab="questions">الأسئلة <span id="qc" class="chip off">0</span></button>
+    <button class="btn" data-tab="settings">الإعدادات</button>
+  </nav>
+
+  <div class="layout">
+    <div>
+      <section id="tab-game">
+        <div class="card" id="ctrl"></div>
+        <div id="live" style="margin-top:16px"></div>
+      </section>
+
+      <section id="tab-questions" class="hide">
+        <div class="card">
+          <h3 id="qfTitle">سؤال جديد</h3>
+          <form id="qf" style="margin-top:12px">
+            <label for="qtext">نص السؤال</label>
+            <textarea id="qtext" rows="2" maxlength="400" required></textarea>
+            <div style="margin-top:12px" id="optsIn"></div>
+            <p class="small mute" id="corrHint"></p>
+            <div class="row">
+              <div style="width:180px"><label for="qtime">وقت الإجابة (ثانية)</label><input id="qtime" type="number" min="5" max="600" placeholder="الافتراضي"></div>
+              <div class="grow"></div>
+              <button type="button" class="btn hide" id="qcancel">إلغاء التعديل</button>
+              <button class="btn gold" id="qsave">إضافة السؤال</button>
+            </div>
+          </form>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="row"><h3 class="grow">بنك الأسئلة</h3>
+            <button class="btn sm" id="sample">أضف أسئلة تجريبية</button>
+            <button class="btn sm" id="importBtn">استيراد JSON</button></div>
+          <div id="qlist"></div>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="hide">
+        <form class="card" id="sf">
+          <h3>رصيد وخيارات</h3>
+          <div class="fgrid" style="margin-top:12px">
+            <div><label for="startScore">رصيد البداية لكل متسابق</label><input id="startScore" type="number" min="1"></div>
+            <div><label for="defaultTime">وقت الإجابة الافتراضي (ثانية)</label><input id="defaultTime" type="number" min="5" max="600"></div>
+            <div><label for="numOptions">عدد الخيارات في الأسئلة الجديدة</label><select id="numOptions"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+            <div><label for="maxCorrect">أقصى عدد للإجابات الصحيحة في السؤال</label><select id="maxCorrect"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+          </div>
+
+          <h3 style="margin-top:22px">البونص (الأسئلة متعددة الإجابات)</h3>
+          <div class="switch"><span>تفعيل البونص عند اختيار جميع الإجابات الصحيحة</span><input type="checkbox" id="bonusEnabled"></div>
+          <div class="fgrid" style="margin-top:10px">
+            <div><label for="bonusMode">طريقة حساب البونص</label><select id="bonusMode">
+              <option value="min">أقل مبلغ وُضع على إجابة صحيحة</option>
+              <option value="fixed">قيمة ثابتة</option>
+              <option value="percent">نسبة من النقاط على الإجابات الصحيحة</option></select></div>
+            <div><label for="bonusValue">القيمة (للثابتة أو النسبة %)</label><input id="bonusValue" type="number" min="0"></div>
+          </div>
+
+          <h3 style="margin-top:22px">عدد المشاركات</h3>
+          <div class="switch"><span>تحديد عدد الأسئلة التي يشارك فيها كل متسابق</span><input type="checkbox" id="limitEnabled"></div>
+          <div style="margin-top:10px;max-width:260px"><label for="limitCount">عدد المشاركات لكل متسابق</label><input id="limitCount" type="number" min="1"></div>
+
+          <h3 style="margin-top:22px">انتهاء الجولة</h3>
+          <div class="fgrid" style="margin-top:10px">
+            <div><label for="endMode">الجولة تنتهي عند</label><select id="endMode">
+              <option value="count">عدد أسئلة محدد</option>
+              <option value="allOut">خروج جميع المتسابقين أو نفاد مشاركاتهم</option>
+              <option value="manual">يدوياً من الهوست فقط</option></select></div>
+            <div><label for="questionCount">عدد الأسئلة</label><input id="questionCount" type="number" min="1"></div>
+          </div>
+          <div class="pres" id="presets" style="margin-top:8px"></div>
+          <div class="switch"><span>إذا بقي متسابق واحد بنقاط تنتهي اللعبة ويُعلن فائزاً</span><input type="checkbox" id="lastStanding"></div>
+
+          <h3 style="margin-top:22px">قوانين أخرى</h3>
+          <div class="switch"><span>السماح بإعادة المتسابق الخارج (OUT)</span><input type="checkbox" id="allowRevive"></div>
+          <div style="margin-top:10px;max-width:260px"><label for="reviveScore">رصيد المتسابق عند إعادته</label><input id="reviveScore" type="number" min="1"></div>
+          <div class="switch"><span>إعلان الإجابة تلقائياً عند انتهاء الوقت</span><input type="checkbox" id="autoReveal"></div>
+          <div class="switch"><span>عرض الترتيب للمتسابقين تلقائياً بعد كل سؤال</span><input type="checkbox" id="autoBoard"></div>
+          <div class="switch"><span>السماح بالدخول بعد بدء اللعبة</span><input type="checkbox" id="lateJoin"></div>
+          <div class="row" style="margin-top:16px"><span class="small mute grow" id="sfNote"></span><button class="btn gold">حفظ الإعدادات</button></div>
+        </form>
+      </section>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <div class="row"><h3 class="grow">لوحة النتائج</h3><span class="small mute" id="counts"></span></div>
+        <div id="board" style="margin-top:8px"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script>
+{
+const roomId = (location.pathname.split('/')[2] || '').toUpperCase();
+const hostKey = location.hash.slice(1);
+const playerUrl = `${location.origin}/play/${roomId}`;
+const hostUrl = `${location.origin}/host/${roomId}#${hostKey}`;
+let S = null, ctrlKey = '', qKey = '', editing = null, sfDirty = false, prev = {};
+const socket = io({ transports: ['websocket', 'polling'] });
+const act = async (type, payload) => {
+  const r = await emitAsync(socket, 'host:act', { type, payload });
+  if (r && r.error) toast(r.error, 1);
+  return r || {};
+};
+
+$('#code').textContent = roomId;
+$('#plink').textContent = playerUrl;
+$('#copyP').onclick = () => copyText(playerUrl);
+$('#copyH').onclick = () => copyText(hostUrl);
+$('#mute').onclick = () => { Sound.on = !Sound.on; $('#mute').textContent = Sound.on ? '🔊' : '🔇'; };
+$('#qrBtn').onclick = () => {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="card" style="text-align:center"><h3>امسح الكود للدخول</h3>
+    <img src="/api/qr?t=${encodeURIComponent(playerUrl)}" alt="QR" style="width:min(320px,80vw);background:#fff;border-radius:14px;padding:10px;margin:14px 0">
+    <div class="code">${esc(roomId)}</div><button class="btn" style="margin-top:12px">إغلاق</button></div>`;
+  m.onclick = e => { if (e.target === m || e.target.tagName === 'BUTTON') m.remove(); };
+  document.body.appendChild(m);
+};
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+  ['game', 'questions', 'settings'].forEach(t => $('#tab-' + t).classList.toggle('hide', t !== b.dataset.tab));
+});
+
+socket.on('connect', async () => {
+  const r = await emitAsync(socket, 'host:join', { room: roomId, key: hostKey });
+  if (r.error) {
+    $('#conn').className = 'chip out'; $('#conn').textContent = 'غير مصرح';
+    document.querySelector('main').innerHTML = `<div class="card big-msg"><h2>${esc(r.error)}</h2><p class="mute">افتح رابط الهوست الكامل كما هو، أو أنشئ غرفة جديدة.</p><a class="btn gold" href="/">إنشاء غرفة</a></div>`;
+    return;
+  }
+  $('#conn').className = 'chip active'; $('#conn').textContent = 'متصل';
+  try { const mine = JSON.parse(localStorage.getItem('myRooms') || '[]'); if (!mine.some(x => x.id === roomId)) { mine.unshift({ id: roomId, key: hostKey }); localStorage.setItem('myRooms', JSON.stringify(mine.slice(0, 20))); } } catch (e) {}
+});
+socket.on('disconnect', () => { $('#conn').className = 'chip out'; $('#conn').textContent = 'غير متصل'; });
+socket.on('fx', f => {
+  if (f.name === 'join') { Sound.join(); toast('دخل ' + (f.who || 'متسابق جديد')); }
+  if (f.name === 'question') Sound.question();
+  if (f.name === 'timeup') Sound.timeup();
+  if (f.name === 'reveal') Sound.correct();
+  if (f.name === 'end') { Sound.win(); confetti(); }
+});
+
+socket.on('state', st => {
+  syncClock(st.serverNow);
+  S = st;
+  $('#qc').textContent = st.questions.length;
+  renderCtrl(); renderLive(); renderBoard(); renderQuestions(); fillSettings();
+  prev = st;
+});
+
+/* ---------- control panel ---------- */
+function endLabel() {
+  if (S.endMode === 'count') return `السؤال ${S.asked} من ${S.questionCount}`;
+  if (S.endMode === 'allOut') return `${S.asked} أسئلة · تنتهي بخروج الجميع`;
+  return `${S.asked} أسئلة · إنهاء يدوي`;
+}
+function renderCtrl() {
+  const q = S.question;
+  const k = [S.phase, S.paused, q && q.qid, q && q.number, S.showBoard, !!S.finish, S.questions.length, S.remainingQuestions, S.board.length > 0].join('|');
+  if (k === ctrlKey) return patchCtrl();
+  ctrlKey = k;
+  const el = $('#ctrl');
+  const pick = () => {
+    const rest = S.questions.filter(x => !S.used.includes(x.id));
+    return `<select id="pickQ" style="max-width:340px"><option value="">التالي بالترتيب${rest[0] ? ': ' + esc(rest[0].text.slice(0, 40)) : ''}</option>
+      ${S.questions.map((x, i) => `<option value="${x.id}">${i + 1}. ${esc(x.text.slice(0, 50))}${S.used.includes(x.id) ? ' (عُرض)' : ''}</option>`).join('')}</select>`;
+  };
+  const endBtn = '<button class="btn bad" data-a="end">إنهاء الجولة</button>';
+  let h = '';
+  switch (S.phase) {
+    case 'lobby':
+      h = `<h2>شاشة الانتظار</h2><p class="mute">شارك رابط المتسابقين. كل من يدخل يظهر في لوحة النتائج.</p>
+        <div class="row" style="margin:14px 0"><div class="stat"><b id="pn">${S.board.length}</b>متسابق</div><div class="stat"><b>${S.questions.length}</b>سؤال</div>
+        <div class="stat"><b>${S.startScore}</b>رصيد البداية</div></div>
+        ${S.questions.length ? '' : '<p style="color:var(--warn)">أضف أسئلة من تبويب "الأسئلة" قبل البدء، أو اضغط "أضف أسئلة تجريبية".</p>'}
+        <button class="btn gold big" data-a="start" ${S.questions.length ? '' : 'disabled'}>ابدأ اللعبة</button>`;
+      break;
+    case 'ready':
+      h = `<div class="row"><h2 class="grow">جاهز للسؤال ${S.asked + 1}</h2><span class="mute">${endLabel()}</span></div>
+        <div class="row" style="margin-top:14px">${pick()}<button class="btn gold big" data-a="next">اعرض السؤال</button></div>
+        <div class="row" style="margin-top:14px"><button class="btn" data-a="board">${S.showBoard ? 'إخفاء الترتيب عن المتسابقين' : 'اعرض الترتيب للمتسابقين'}</button>${endBtn}</div>`;
+      break;
+    case 'question':
+    case 'locked':
+      h = `<div class="row"><div class="grow"><div class="small mute">${endLabel().replace(/^السؤال \d+/, 'السؤال ' + q.number)}${q.multi ? ' · متعدد الإجابات' : ''}</div><div class="qtext" id="qt"></div></div>
+        ${S.phase === 'question' ? '<div class="timer" id="timer"><b></b></div>' : '<span class="chip exhausted">مغلق</span>'}</div>
+        <div class="opts" style="margin-top:14px">${q.options.map((o, i) => `<div class="opt ${q.correct.includes(i) ? '' : ''}" style="--c:var(--o${i})"><div class="row"><span class="lt">${LETTERS[i]}</span><span class="tx grow" data-o="${i}"></span>${q.correct.includes(i) ? '<span class="chip active">صحيح</span>' : ''}</div>
+          <div class="small mute" style="margin-top:6px">نقاط: <b id="dp${i}">0</b> · متسابقين: <b id="dn${i}">0</b></div></div>`).join('')}</div>
+        <p class="mute" id="ans" style="margin:12px 0 0"></p>
+        <div class="row" style="margin-top:12px">
+          ${S.phase === 'question' ? (S.paused ? '<button class="btn gold" data-a="resume">استئناف</button>' : '<button class="btn" data-a="pause">إيقاف مؤقت</button>') + '<button class="btn" data-a="lock">إغلاق السؤال الآن</button>' : ''}
+          <button class="btn ok big" data-a="reveal">أعلن الإجابة الصحيحة</button>${endBtn}</div>`;
+      break;
+    case 'reveal':
+      h = `<div class="row"><div class="grow"><div class="small mute">${endLabel()}</div><div class="qtext" id="qt"></div></div></div>
+        <div class="opts" style="margin-top:14px">${q.options.map((o, i) => `<div class="opt ${q.correct.includes(i) ? 'correct' : 'wrong'}" style="--c:var(--o${i})"><span class="mark">${q.correct.includes(i) ? '✓' : '✗'}</span>
+          <div class="row"><span class="lt">${LETTERS[i]}</span><span class="tx grow" data-o="${i}"></span></div>
+          <div class="small mute" style="margin-top:6px">نقاط: <b id="dp${i}">0</b> · متسابقين: <b id="dn${i}">0</b></div></div>`).join('')}</div>
+        ${S.finish ? `<div class="card" style="margin-top:14px;border-color:var(--gold)"><b>${esc(END_REASONS[S.finish.reason])}.</b> تُعرض النتائج النهائية تلقائياً بعد ثوانٍ.
+          <button class="btn gold sm" data-a="end">اعرضها الآن</button></div>` : `
+        <div class="row" style="margin-top:14px">${pick()}<button class="btn gold big" data-a="next" ${S.remainingQuestions || 1 ? '' : 'disabled'}>السؤال التالي</button></div>`}
+        <div class="row" style="margin-top:12px"><button class="btn" data-a="board">${S.showBoard ? 'إخفاء الترتيب عن المتسابقين' : 'اعرض الترتيب للمتسابقين'}</button>${S.finish ? '' : endBtn}</div>`;
+      break;
+    case 'ended': {
+      const w = S.board.find(p => p.id === S.winnerId) || S.board[0];
+      h = `<div class="big-msg"><p class="mute">${esc(END_REASONS[S.endReason] || 'انتهت الجولة')} · ${S.asked} أسئلة</p>
+        <h1>الفائز: <span style="color:var(--gold)" id="wn"></span></h1>${podium(S.board)}</div>
+        <div class="row"><button class="btn gold" data-a="reset">جولة جديدة بنفس الأسئلة والمتسابقين</button><a class="btn" href="/">غرفة جديدة</a></div>`;
+      setTimeout(() => { const e = $('#wn'); if (e) e.textContent = w ? w.name : '-'; });
+      break;
+    }
+  }
+  el.innerHTML = h;
+  const qt = $('#qt'); if (qt && q) qt.textContent = q.text;
+  el.querySelectorAll('[data-o]').forEach(x => x.textContent = q.options[x.dataset.o]);
+  patchCtrl();
+}
+function patchCtrl() {
+  const q = S.question;
+  if (S.dist) S.dist.points.forEach((v, i) => { const a = $('#dp' + i), b = $('#dn' + i); if (a) a.textContent = v; if (b) b.textContent = S.dist.people[i]; });
+  const ans = $('#ans'); if (ans && q) ans.textContent = `أكّد ${q.answered} من ${q.eligible} متسابق نشط`;
+  const pn = $('#pn'); if (pn) pn.textContent = S.board.length;
+}
+$('#ctrl').addEventListener('click', async e => {
+  const a = e.target.dataset.a; if (!a) return;
+  Sound.init();
+  if (a === 'end' && !S.finish && !(await confirmBox('إنهاء الجولة', 'بتنتهي الجولة الآن وتظهر النتائج النهائية للجميع.', 'أنهِ الجولة'))) return;
+  if (a === 'reset' && !(await confirmBox('جولة جديدة', 'بترجع أرصدة جميع المتسابقين لرصيد البداية.', 'ابدأ من جديد'))) return;
+  e.target.disabled = true;
+  const payload = a === 'next' ? { qid: ($('#pickQ') || {}).value || null } : a === 'board' ? { show: !S.showBoard } : undefined;
+  await act(a, payload);
+  e.target.disabled = false;
+});
+
+/* ---------- live tables (bets / results) ---------- */
+function renderLive() {
+  const q = S.question, el = $('#live');
+  if (!q || !['question', 'locked', 'reveal'].includes(S.phase)) { el.innerHTML = ''; return; }
+  const names = Object.fromEntries(S.board.map(p => [p.id, p]));
+  if (S.phase === 'reveal' && S.results) {
+    const rows = Object.entries(S.results).map(([pid, r]) => ({ p: names[pid], r, bet: S.bets[pid] })).filter(x => x.p)
+      .sort((a, b) => b.r.after - a.r.after);
+    el.innerHTML = `<div class="card"><h3>نتيجة السؤال ${q.number}</h3><div class="scroll"><table><thead><tr><th>المتسابق</th>
+      ${q.options.map((o, i) => `<th class="num">${LETTERS[i]}</th>`).join('')}<th class="num">قبل</th><th class="num">خسر</th><th class="num">بونص</th><th class="num">بعد</th></tr></thead>
+      <tbody>${rows.map(({ p, r, bet }) => `<tr><td><b>${esc(p.name)}</b> ${r.out ? chip('out') : ''}</td>
+      ${bet.alloc.map((v, i) => `<td class="num ${v ? '' : 'bet0'}" style="${v && q.correct.includes(i) ? 'color:var(--ok);font-weight:700' : v ? 'color:var(--bad)' : ''}">${v}</td>`).join('')}
+      <td class="num">${r.before}</td><td class="num" style="color:var(--bad)">${r.lost ? '−' + r.lost : 0}</td><td class="num" style="color:var(--gold)">${r.bonus ? '+' + r.bonus : 0}</td>
+      <td class="num"><b>${r.after}</b></td></tr>`).join('') || `<tr><td colspan="${q.options.length + 5}" class="mute">لم يشارك أحد في هذا السؤال</td></tr>`}</tbody></table></div></div>`;
+    return;
+  }
+  const elig = S.board.filter(p => p.status === 'active' || S.bets[p.id]);
+  el.innerHTML = `<div class="card"><h3>توزيع النقاط مباشرة</h3><p class="small mute">يظهر لك فقط. المتسابقون لا يرون رهانات غيرهم.</p><div class="scroll"><table><thead><tr><th>المتسابق</th>
+    ${q.options.map((o, i) => `<th class="num">${LETTERS[i]}</th>`).join('')}<th class="num">المجموع</th><th>الحالة</th></tr></thead>
+    <tbody>${elig.map(p => { const b = S.bets[p.id]; return `<tr><td><span class="dot ${p.online ? 'on' : ''}"></span> <b>${esc(p.name)}</b> <span class="small mute">(${p.score})</span></td>
+    ${q.options.map((o, i) => `<td class="num ${b && b.alloc[i] ? '' : 'bet0'}">${b ? b.alloc[i] : '·'}</td>`).join('')}
+    <td class="num">${b ? b.alloc.reduce((x, y) => x + y, 0) : '·'}</td><td>${b ? '<span class="chip active">أكّد ✓</span>' : '<span class="chip off">ينتظر</span>'}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+}
+
+/* ---------- board ---------- */
+function renderBoard() {
+  const b = S.board;
+  const active = b.filter(p => p.status === 'active').length, out = b.filter(p => p.status === 'out').length;
+  $('#counts').textContent = `${b.length} متسابق · ${active} نشط · ${out} OUT`;
+  if (!b.length) { $('#board').innerHTML = '<p class="mute">بانتظار دخول المتسابقين...</p>'; return; }
+  $('#board').innerHTML = `<div class="scroll"><table><thead><tr><th>#</th><th>الاسم</th><th class="num">الرصيد</th><th class="num">شارك</th><th class="num">صح</th><th class="num">خطأ</th><th>الحالة</th><th></th></tr></thead>
+    <tbody>${b.map(p => `<tr class="${p.status === 'out' ? 'isout' : ''}"><td>${p.rank}</td><td><span class="dot ${p.online ? 'on' : ''}" title="${p.online ? 'متصل' : 'غير متصل'}"></span> <b>${esc(p.name)}</b></td>
+    <td class="num"><b class="sc" data-id="${p.id}">${p.score}</b></td><td class="num">${p.participations}${S.limitEnabled ? '/' + S.limitCount : ''}</td><td class="num">${p.correct}</td><td class="num">${p.wrong}</td>
+    <td>${chip(p.status)}</td><td style="white-space:nowrap">${p.status === 'out' && S.settings.allowRevive && S.phase !== 'ended' ? `<button class="btn sm ok" data-revive="${p.id}">إعادة</button>` : ''}
+    <button class="btn sm" data-kick="${p.id}" title="إخراج من الغرفة">✕</button></td></tr>`).join('')}</tbody></table></div>`;
+  // animate changed scores
+  const old = Object.fromEntries((prev.board || []).map(p => [p.id, p.score]));
+  $('#board').querySelectorAll('.sc').forEach(el => { if (old[el.dataset.id] !== undefined) { el.dataset.v = old[el.dataset.id]; countTo(el, Number(el.textContent)); } });
+}
+$('#board').addEventListener('click', async e => {
+  const r = e.target.dataset.revive, k = e.target.dataset.kick;
+  if (r) { const x = await act('revive', { id: r }); if (x.ok) toast('تمت إعادة المتسابق'); }
+  if (k) { const p = S.board.find(x => x.id === k); if (await confirmBox('إخراج متسابق', `بيتم حذف ${p ? p.name : ''} من الغرفة نهائياً.`, 'أخرجه')) act('kick', { id: k }); }
+});
+
+/* ---------- questions ---------- */
+function optCount() { return editing ? editing.options.length : S.settings.numOptions; }
+function drawOptInputs(values = [], correct = []) {
+  const n = optCount();
+  $('#optsIn').innerHTML = Array.from({ length: n }, (_, i) => `<div class="optin"><span class="lt" style="background:var(--o${i})">${LETTERS[i]}</span>
+    <input id="o${i}" maxlength="160" placeholder="الخيار ${LETTERS[i]}" required><label><input type="checkbox" id="c${i}"> صحيح</label></div>`).join('');
+  for (let i = 0; i < n; i++) { $('#o' + i).value = values[i] || ''; $('#c' + i).checked = correct.includes(i); }
+  $('#corrHint').textContent = `اختر من 1 إلى ${S.settings.maxCorrect} إجابات صحيحة. الوقت الافتراضي ${S.settings.defaultTime} ثانية إذا تركت خانة الوقت فارغة.`;
+}
+function resetForm() {
+  editing = null; $('#qf').reset(); $('#qfTitle').textContent = 'سؤال جديد'; $('#qsave').textContent = 'إضافة السؤال'; $('#qcancel').classList.add('hide'); drawOptInputs();
+}
+$('#qcancel').onclick = resetForm;
+$('#qf').onsubmit = async e => {
+  e.preventDefault();
+  const n = optCount();
+  const data = { text: $('#qtext').value, options: [], correct: [], time: $('#qtime').value || null };
+  for (let i = 0; i < n; i++) { data.options.push($('#o' + i).value); if ($('#c' + i).checked) data.correct.push(i); }
+  if (!data.correct.length) return toast('حدد الإجابة الصحيحة', 1);
+  const r = editing ? await act('editQuestion', { ...data, id: editing.id }) : await act('addQuestion', data);
+  if (r.ok) { toast(editing ? 'تم تعديل السؤال' : 'تمت إضافة السؤال'); resetForm(); $('#qtext').focus(); }
+};
+function renderQuestions() {
+  const k = JSON.stringify([S.questions, S.used, S.settings.numOptions, S.settings.maxCorrect, S.settings.defaultTime]);
+  if (k === qKey) return;
+  const first = !qKey; qKey = k;
+  if (first || (!editing && !$('#qtext').value)) drawOptInputs(
+    Array.from({ length: optCount() }, (_, i) => ($('#o' + i) || {}).value), Array.from({ length: optCount() }, (_, i) => i).filter(i => ($('#c' + i) || {}).checked));
+  $('#qlist').innerHTML = S.questions.length ? S.questions.map((q, i) => `<div class="qitem ${S.used.includes(q.id) ? 'used' : ''}"><span class="n">${i + 1}</span>
+    <div class="grow"><div class="t" data-qt="${i}"></div><div class="ol">${q.options.map((o, j) => `<span class="${q.correct.includes(j) ? 'c' : ''}" data-qo="${i}-${j}"></span>`).join('')}</div>
+    <div class="small mute">${q.time || S.settings.defaultTime} ثانية${q.correct.length > 1 ? ' · ' + q.correct.length + ' إجابات صحيحة' : ''}</div></div>
+    <div class="row" style="gap:4px"><button class="btn sm" data-up="${q.id}" aria-label="لأعلى">↑</button><button class="btn sm" data-down="${q.id}" aria-label="لأسفل">↓</button>
+    <button class="btn sm" data-edit="${q.id}">تعديل</button><button class="btn sm bad" data-del="${q.id}">حذف</button></div></div>`).join('')
+    : '<p class="mute">لا توجد أسئلة بعد.</p>';
+  S.questions.forEach((q, i) => { $(`[data-qt="${i}"]`).textContent = q.text; q.options.forEach((o, j) => { $(`[data-qo="${i}-${j}"]`).textContent = LETTERS[j] + ') ' + o; }); });
+}
+$('#qlist').addEventListener('click', async e => {
+  const d = e.target.dataset;
+  if (d.up) act('moveQuestion', { id: d.up, dir: -1 });
+  if (d.down) act('moveQuestion', { id: d.down, dir: 1 });
+  if (d.del && await confirmBox('حذف السؤال', 'بيتم حذف السؤال نهائياً.', 'احذف')) act('deleteQuestion', { id: d.del });
+  if (d.edit) {
+    const q = S.questions.find(x => x.id === d.edit); if (!q) return;
+    editing = q; $('#qtext').value = q.text; $('#qtime').value = q.time || '';
+    drawOptInputs(q.options, q.correct);
+    $('#qfTitle').textContent = 'تعديل السؤال'; $('#qsave').textContent = 'حفظ التعديل'; $('#qcancel').classList.remove('hide');
+    $('#qf').scrollIntoView({ behavior: 'smooth' });
+  }
+});
+const SAMPLE = [
+  { text: 'ما عاصمة أستراليا؟', options: ['سيدني', 'كانبرا', 'ملبورن', 'بيرث'], correct: [1] },
+  { text: 'أي من هذه الكواكب كواكب غازية؟ (إجابتان)', options: ['المشتري', 'المريخ', 'زحل', 'الزهرة'], correct: [0, 2] },
+  { text: 'كم عدد أضلاع الشكل السداسي؟', options: ['5', '6', '7', '8'], correct: [1] },
+  { text: 'أي من هذه الدول تقع في قارة أفريقيا؟ (إجابتان)', options: ['المغرب', 'الأردن', 'كينيا', 'عُمان'], correct: [0, 2] },
+  { text: 'ما الغاز الأكثر وفرة في الغلاف الجوي للأرض؟', options: ['الأكسجين', 'النيتروجين', 'ثاني أكسيد الكربون', 'الأرغون'], correct: [1] },
+  { text: 'في أي سنة هبط الإنسان على سطح القمر أول مرة؟', options: ['1965', '1969', '1972', '1975'], correct: [1] },
+];
+$('#sample').onclick = async () => {
+  const list = SAMPLE.filter(q => q.correct.length <= S.settings.maxCorrect);
+  const r = await act('addQuestions', list); if (r.ok) toast(`تمت إضافة ${r.added} أسئلة`);
+};
+$('#importBtn').onclick = () => {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="card" style="max-width:640px"><h3>استيراد أسئلة</h3><p class="small mute">الصق مصفوفة JSON بهذا الشكل:
+    [{"text":"السؤال","options":["أ","ب","ج","د"],"correct":[0],"time":30}] (رقم الإجابة الصحيحة يبدأ من 0)</p>
+    <textarea rows="8" style="direction:ltr"></textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-x>إلغاء</button><button class="btn gold" data-ok>استيراد</button></div></div>`;
+  m.onclick = async e => {
+    if (e.target === m || e.target.dataset.x !== undefined) return m.remove();
+    if (e.target.dataset.ok !== undefined) {
+      let arr; try { arr = JSON.parse(m.querySelector('textarea').value); } catch (err) { return toast('صيغة JSON غير صحيحة', 1); }
+      const r = await act('addQuestions', arr); if (r.ok) { toast(`تمت إضافة ${r.added} أسئلة${r.errors.length ? ` وتجاهل ${r.errors.length}` : ''}`); m.remove(); }
+    }
+  };
+  document.body.appendChild(m);
+};
+
+/* ---------- settings ---------- */
+const NUM = ['startScore', 'defaultTime', 'numOptions', 'maxCorrect', 'bonusValue', 'limitCount', 'questionCount', 'reviveScore'];
+const SEL = ['bonusMode', 'endMode'];
+const BOOL = ['bonusEnabled', 'limitEnabled', 'lastStanding', 'allowRevive', 'autoReveal', 'autoBoard', 'lateJoin'];
+$('#presets').innerHTML = [5, 10, 15, 20].map(n => `<button type="button" class="btn sm" data-n="${n}">${n} أسئلة</button>`).join('') + '<span class="small mute" style="align-self:center">أو اكتب عدداً مخصصاً</span>';
+$('#presets').onclick = e => { if (e.target.dataset.n) { $('#questionCount').value = e.target.dataset.n; $('#endMode').value = 'count'; sfDirty = true; syncSf(); } };
+$('#sf').addEventListener('input', () => { sfDirty = true; syncSf(); });
+function syncSf() {
+  $('#questionCount').disabled = $('#endMode').value !== 'count';
+  $('#bonusValue').disabled = !$('#bonusEnabled').checked || $('#bonusMode').value === 'min';
+  $('#bonusMode').disabled = !$('#bonusEnabled').checked;
+  $('#limitCount').disabled = !$('#limitEnabled').checked;
+  $('#reviveScore').disabled = !$('#allowRevive').checked;
+  $('#startScore').disabled = S && S.phase !== 'lobby';
+  $('#sfNote').textContent = S && S.phase !== 'lobby' ? 'رصيد البداية يتغير فقط قبل بدء اللعبة.' : (sfDirty ? 'تغييرات غير محفوظة' : '');
+}
+function fillSettings() {
+  if (sfDirty) return syncSf();
+  const s = S.settings;
+  NUM.concat(SEL).forEach(k => { $('#' + k).value = s[k]; });
+  BOOL.forEach(k => { $('#' + k).checked = !!s[k]; });
+  syncSf();
+}
+$('#sf').onsubmit = async e => {
+  e.preventDefault();
+  const p = {};
+  NUM.forEach(k => p[k] = Number($('#' + k).value));
+  SEL.forEach(k => p[k] = $('#' + k).value);
+  BOOL.forEach(k => p[k] = $('#' + k).checked);
+  const r = await act('settings', p);
+  if (r.ok) { sfDirty = false; toast('تم حفظ الإعدادات'); fillSettings(); if (!editing) drawOptInputs(); }
+};
+
+setInterval(() => { if (S && S.phase === 'question' && S.question) renderTimer($('#timer'), S.question, S.paused); }, 200);
+}
+</script>
+</body>
+</html>
