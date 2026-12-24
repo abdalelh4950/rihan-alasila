@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رهان الأسئلة</title>
+<meta name="description" content="لعبة مسابقات جماعية: وزّع نقاطك على الإجابات وخاطر بذكاء.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Lalezar&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center;min-height:calc(100vh - 40px)}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr);min-height:auto;padding-top:20px}}
+.chips-art{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;transform:rotate(-3deg)}
+.chips-art .opt{min-height:110px;display:flex;flex-direction:column;justify-content:space-between}
+.coin{font-family:Lalezar,sans-serif;font-size:34px;color:var(--gold)}
+</style>
+</head>
+<body>
+<main class="wrap hero">
+  <section>
+    <h1>رهان الأسئلة</h1>
+    <p style="font-size:19px;max-width:520px">كل متسابق يبدأ برصيد نقاط ويوزّعه على الإجابات. النقاط على الإجابة الصحيحة تبقى معك، والباقي يضيع. توصل صفر؟ تطلع OUT.</p>
+    <div class="card" style="max-width:520px;margin-top:20px">
+      <button class="btn gold big" id="create" style="width:100%">أنشئ غرفة جديدة (هوست)</button>
+      <div style="margin-top:18px">
+        <label for="code">عندك كود غرفة؟ ادخل كمتسابق</label>
+        <form class="row" id="joinForm"><input id="code" class="grow" maxlength="6" placeholder="مثال: K7QP2M" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px;font-weight:700">
+        <button class="btn">دخول</button></form>
+      </div>
+      <div id="mine" class="hide" style="margin-top:18px">
+        <label>غرفك السابقة على هذا الجهاز</label>
+        <div id="mineList" class="row"></div>
+      </div>
+    </div>
+  </section>
+  <section class="chips-art" aria-hidden="true">
+    <div class="opt" style="--c:var(--o0)"><span class="lt">أ</span><span class="coin">50</span></div>
+    <div class="opt correct" style="--c:var(--o1)"><span class="lt">ب</span><span class="mark">✓</span><span class="coin">30</span></div>
+    <div class="opt" style="--c:var(--o2)"><span class="lt">ج</span><span class="coin">20</span></div>
+    <div class="opt" style="--c:var(--o3)"><span class="lt">د</span><span class="coin">0</span></div>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="js/config.js"></script>
+<script src="js/fb.js"></script>
+<script src="js/common.js"></script>
+<script>
+{
+  const mine = JSON.parse(localStorage.getItem('myRooms') || '[]');
+  if (mine.length) {
+    $('#mine').classList.remove('hide');
+    $('#mineList').innerHTML = mine.slice(0, 6).map(r => `<a class="btn sm" href="host.html#${esc(r.id)}">${esc(r.id)}</a>`).join('');
+  }
+  $('#create').onclick = async () => {
+    $('#create').disabled = true;
+    try {
+      const id = await createRoom();
+      mine.unshift({ id, at: Date.now() });
+      localStorage.setItem('myRooms', JSON.stringify(mine.slice(0, 20)));
+      location.href = 'host.html#' + id;
+    } catch (e) { console.error(e); toast('تعذر إنشاء الغرفة، تأكد من الإنترنت', 1); $('#create').disabled = false; }
+  };
+  $('#joinForm').onsubmit = e => {
+    e.preventDefault();
+    const c = $('#code').value.trim().toUpperCase();
+    if (c.length === 6) location.href = 'play.html#' + c; else toast('الكود من 6 خانات', 1);
+  };
+}
+</script>
+</body>
+</html>

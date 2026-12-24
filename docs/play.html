@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رهان الأسئلة | متسابق</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Lalezar&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:20;background:#14112be6;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+.me-score{font-family:Lalezar,sans-serif;font-size:30px;color:var(--gold);line-height:1}
+.qtext{font-size:clamp(22px,4.4vw,32px);font-weight:700;line-height:1.35;margin:8px 0 16px}
+.foot{position:sticky;bottom:0;background:#14112bf2;border-top:1px solid var(--line);padding:12px 16px;margin:18px -16px -16px;z-index:10}
+.left{font-weight:800}.left.over{color:var(--bad)}
+.result{text-align:center;padding:22px}
+.result .score{font-size:72px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.grid3 div{background:#120f29;border-radius:12px;padding:10px}
+.grid3 b{display:block;font-size:22px}
+.outbig{font-family:Lalezar,sans-serif;font-size:90px;color:var(--bad);line-height:1;letter-spacing:4px}
+</style>
+
+<header class="top hide" id="top"><div class="wrap">
+  <div class="grow"><div class="small mute">مرحباً</div><b id="meName"></b> <span id="meChip"></span></div>
+  <button class="btn sm" id="mute" aria-label="الصوت">🔊</button>
+  <div style="text-align:center"><div class="small mute">رصيدك</div><div class="me-score" id="meScore">0</div></div>
+</div></header>
+<div id="hostOff" class="hide" style="background:#4a3410;color:var(--warn);text-align:center;padding:8px;font-weight:700">الهوست غير متصل الحين. اللعبة بتكمل أول ما يرجع.</div>
+
+<main class="wrap" id="app">
+  <div class="big-msg"><div class="wait-dots"><span></span><span></span><span></span></div></div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="js/config.js"></script>
+<script src="js/fb.js"></script>
+<script src="js/common.js"></script>
+<script src="js/play.js"></script>
+</body>
+</html>

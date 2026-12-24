@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رهان الأسئلة | الهوست</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Lalezar&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<style>
+.bar{background:#0f0c24;border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding-block:12px}
+.code{font-family:Lalezar,sans-serif;font-size:34px;letter-spacing:4px;color:var(--gold);line-height:1}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+.side{position:sticky;top:12px}
+@media(max-width:980px){.side{position:static}}
+.qtext{font-size:clamp(20px,3vw,28px);font-weight:700;line-height:1.35}
+.qitem{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.qitem .n{font-family:Lalezar,sans-serif;font-size:22px;color:var(--mute);width:30px;flex:none}
+.qitem .ol{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qitem .ol span{background:#120f29;border-radius:8px;padding:2px 8px;font-size:14px}
+.qitem .ol span.c{background:#173d2b;color:var(--ok);font-weight:700}
+.qitem.used .t::after{content:" · عُرض";color:var(--mute);font-size:13px}
+.optin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.optin .lt{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#14112b;font-weight:800}
+.optin label{margin:0;display:flex;gap:6px;align-items:center;color:var(--ink);white-space:nowrap}
+.optin input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok)}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:620px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.pres{display:flex;gap:6px;flex-wrap:wrap}
+.qr{background:#fff;border-radius:12px;padding:6px;width:120px;height:120px}
+.stat{background:#120f29;border-radius:12px;padding:10px 14px;text-align:center}
+.stat b{display:block;font-family:Lalezar,sans-serif;font-size:28px;color:var(--gold);line-height:1.1}
+td .btn.sm{min-height:30px;padding:2px 10px}
+.bet0{color:#5f5a8f}
+</style>
+
+<header class="bar"><div class="wrap">
+  <div><div class="small mute">كود الغرفة</div><div class="code" id="code">------</div></div>
+  <div class="grow">
+    <div class="small mute">رابط المتسابقين (أرسله لأخوياك)</div>
+    <div class="row"><code id="plink" style="direction:ltr;overflow-wrap:anywhere"></code>
+      <button class="btn sm gold" id="copyP">نسخ الرابط</button>
+      <button class="btn sm" id="qrBtn">باركود QR</button>
+    </div>
+  </div>
+  <button class="btn sm" id="mute">🔊</button>
+  <span id="conn" class="chip off">جاري الاتصال</span>
+</div></header>
+
+<main class="wrap">
+  <nav class="tabs" style="margin-bottom:14px">
+    <button class="btn on" data-tab="game">التحكم في اللعبة</button>
+    <button class="btn" data-tab="questions">الأسئلة <span id="qc" class="chip off">0</span></button>
+    <button class="btn" data-tab="settings">الإعدادات</button>
+  </nav>
+
+  <div class="layout">
+    <div>
+      <section id="tab-game">
+        <div class="card" id="ctrl"></div>
+        <div id="live" style="margin-top:16px"></div>
+      </section>
+
+      <section id="tab-questions" class="hide">
+        <div class="card">
+          <h3 id="qfTitle">سؤال جديد</h3>
+          <form id="qf" style="margin-top:12px">
+            <label for="qtext">نص السؤال</label>
+            <textarea id="qtext" rows="2" maxlength="400" required></textarea>
+            <div style="margin-top:12px" id="optsIn"></div>
+            <p class="small mute" id="corrHint"></p>
+            <div class="row">
+              <div style="width:180px"><label for="qtime">وقت الإجابة (ثانية)</label><input id="qtime" type="number" min="5" max="600" placeholder="الافتراضي"></div>
+              <div class="grow"></div>
+              <button type="button" class="btn hide" id="qcancel">إلغاء التعديل</button>
+              <button class="btn gold" id="qsave">إضافة السؤال</button>
+            </div>
+          </form>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="row"><h3 class="grow">بنك الأسئلة</h3>
+            <button class="btn sm" id="sample">أضف أسئلة تجريبية</button>
+            <button class="btn sm" id="importBtn">استيراد JSON</button></div>
+          <div id="qlist"></div>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="hide">
+        <form class="card" id="sf">
+          <h3>رصيد وخيارات</h3>
+          <div class="fgrid" style="margin-top:12px">
+            <div><label for="startScore">رصيد البداية لكل متسابق</label><input id="startScore" type="number" min="1"></div>
+            <div><label for="defaultTime">وقت الإجابة الافتراضي (ثانية)</label><input id="defaultTime" type="number" min="5" max="600"></div>
+            <div><label for="numOptions">عدد الخيارات في الأسئلة الجديدة</label><select id="numOptions"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+            <div><label for="maxCorrect">أقصى عدد للإجابات الصحيحة في السؤال</label><select id="maxCorrect"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+          </div>
+
+          <h3 style="margin-top:22px">البونص (الأسئلة متعددة الإجابات)</h3>
+          <div class="switch"><span>تفعيل البونص عند اختيار جميع الإجابات الصحيحة</span><input type="checkbox" id="bonusEnabled"></div>
+          <div class="fgrid" style="margin-top:10px">
+            <div><label for="bonusMode">طريقة حساب البونص</label><select id="bonusMode">
+              <option value="min">أقل مبلغ وُضع على إجابة صحيحة</option>
+              <option value="fixed">قيمة ثابتة</option>
+              <option value="percent">نسبة من النقاط على الإجابات الصحيحة</option></select></div>
+            <div><label for="bonusValue">القيمة (للثابتة أو النسبة %)</label><input id="bonusValue" type="number" min="0"></div>
+          </div>
+
+          <h3 style="margin-top:22px">عدد المشاركات</h3>
+          <div class="switch"><span>تحديد عدد الأسئلة التي يشارك فيها كل متسابق</span><input type="checkbox" id="limitEnabled"></div>
+          <div style="margin-top:10px;max-width:260px"><label for="limitCount">عدد المشاركات لكل متسابق</label><input id="limitCount" type="number" min="1"></div>
+
+          <h3 style="margin-top:22px">انتهاء الجولة</h3>
+          <div class="fgrid" style="margin-top:10px">
+            <div><label for="endMode">الجولة تنتهي عند</label><select id="endMode">
+              <option value="count">عدد أسئلة محدد</option>
+              <option value="allOut">خروج جميع المتسابقين أو نفاد مشاركاتهم</option>
+              <option value="manual">يدوياً من الهوست فقط</option></select></div>
+            <div><label for="questionCount">عدد الأسئلة</label><input id="questionCount" type="number" min="1"></div>
+          </div>
+          <div class="pres" id="presets" style="margin-top:8px"></div>
+          <div class="switch"><span>إذا بقي متسابق واحد بنقاط تنتهي اللعبة ويُعلن فائزاً</span><input type="checkbox" id="lastStanding"></div>
+
+          <h3 style="margin-top:22px">قوانين أخرى</h3>
+          <div class="switch"><span>السماح بإعادة المتسابق الخارج (OUT)</span><input type="checkbox" id="allowRevive"></div>
+          <div style="margin-top:10px;max-width:260px"><label for="reviveScore">رصيد المتسابق عند إعادته</label><input id="reviveScore" type="number" min="1"></div>
+          <div class="switch"><span>إعلان الإجابة تلقائياً عند انتهاء الوقت</span><input type="checkbox" id="autoReveal"></div>
+          <div class="switch"><span>عرض الترتيب للمتسابقين تلقائياً بعد كل سؤال</span><input type="checkbox" id="autoBoard"></div>
+          <div class="switch"><span>السماح بالدخول بعد بدء اللعبة</span><input type="checkbox" id="lateJoin"></div>
+          <div class="row" style="margin-top:16px"><span class="small mute grow" id="sfNote"></span><button class="btn gold">حفظ الإعدادات</button></div>
+        </form>
+      </section>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <div class="row"><h3 class="grow">لوحة النتائج</h3><span class="small mute" id="counts"></span></div>
+        <div id="board" style="margin-top:8px"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="js/config.js"></script>
+<script src="js/fb.js"></script>
+<script src="js/common.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/game.js"></script>
+<script>
+{
+  const url = location.href.replace(/host\.html.*$/, 'play.html#' + ROOM);
+  $('#plink').textContent = url;
+  $('#copyP').onclick = () => copyText(url);
+  $('#qrBtn').onclick = () => {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = '<div class="card" style="text-align:center"><h3>امسح الباركود للدخول</h3><div id="qrBox" style="background:#fff;border-radius:14px;padding:12px;margin:14px auto;width:max-content"></div><div class="code"></div><button class="btn" style="margin-top:12px">إغلاق</button></div>';
+    m.querySelector('.code').textContent = ROOM;
+    m.onclick = e => { if (e.target === m || e.target.tagName === 'BUTTON') m.remove(); };
+    document.body.appendChild(m);
+    try { new QRCode(m.querySelector('#qrBox'), { text: url, width: 260, height: 260 }); } catch (e) { m.querySelector('#qrBox').textContent = url; }
+  };
+}
+</script>
+<script src="js/host.js"></script>
+</body>
+</html>
